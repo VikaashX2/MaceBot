@@ -38,7 +38,7 @@ public class MaceBotManager {
         public final OtherClientPlayerEntity entity;
         public Vec3d staticPos, velocity = Vec3d.ZERO;
         public float health = 20.0f;
-        public int totems, attackCooldown = 0, windCooldown = 0, shieldCooldown = 0;
+        public int totems, attackCooldown = 0, windCooldown = 0, shieldDisabledTicks = 0;
 
         public BotInstance(int index, OtherClientPlayerEntity entity, Vec3d staticPos) {
             this.index = index;
@@ -54,8 +54,8 @@ public class MaceBotManager {
     }
 
     public static boolean active = false, fightBack = false, lookAtPlayer = true, shielding = false;
-    public static boolean takeDamage = true, autoRekit = true, endlessTotems = true;
-    public static int rekitThreshold = 2, armorTier = 2, botCount = 1, maxTotems = 0, currentTotems = 0;
+    public static boolean takeDamage = true, autoRekit = true, endlessTotems = true, thorns = false;
+    public static int rekitThreshold = 2, armorTier = 2, botCount = 1, maxTotems = 0, currentTotems = 0, simulatedPingMs = 0;
     public static BotMode mode = BotMode.ELYTRA_STATIC;
 
     public static final ItemStack[] hotbarKit = new ItemStack[]{
@@ -73,6 +73,7 @@ public class MaceBotManager {
     public static final List<BotInstance> bots = new ArrayList<>();
     public static Vec3d savedAnchorPos;
     public static float savedYaw, savedPitch;
+
     public static String armorLabel() {
         return armorTier == 1 ? "Diamond" : (armorTier == 2 ? "Single Blast" : "None");
     }
@@ -163,9 +164,9 @@ public class MaceBotManager {
             }
         }
     }
-    public static void onTick() {
+
+    public static void onTick(MinecraftClient client) {
         if (!active) return;
-        MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.world == null) {
             stopSession();
             return;
@@ -178,7 +179,7 @@ public class MaceBotManager {
     private static void tickBot(BotInstance b, ClientPlayerEntity p) {
         if (b.attackCooldown > 0) b.attackCooldown--;
         if (b.windCooldown > 0) b.windCooldown--;
-        if (b.shieldCooldown > 0) b.shieldCooldown--;
+        if (b.shieldDisabledTicks > 0) b.shieldDisabledTicks--;
 
         if (lookAtPlayer) {
             double dx = p.getX() - b.entity.getX();
@@ -192,7 +193,7 @@ public class MaceBotManager {
             b.entity.setPitch(pitch);
         }
 
-        if (shielding && !(b.shieldCooldown > 0)) {
+        if (shielding && !(b.shieldDisabledTicks > 0)) {
             if (!b.entity.getOffHandStack().isOf(Items.SHIELD)) {
                 b.entity.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
             }
@@ -206,7 +207,7 @@ public class MaceBotManager {
         if (mode == BotMode.ELYTRA_STATIC || mode == BotMode.MID_AIR) {
             b.velocity = Vec3d.ZERO;
             b.entity.setPosition(b.staticPos.x, b.staticPos.y, b.staticPos.z);
-            b.entity.setPose(mode == BotMode.ELYTRA_STATIC ? EntityPose.FALL_FLYING : EntityPose.STANDING);
+            b.entity.setPose(mode == BotMode.ELYTRA_STATIC ? EntityPose.GLIDING : EntityPose.STANDING);
         } else {
             b.entity.setPose(EntityPose.STANDING);
             b.entity.move(MovementType.SELF, b.velocity);
@@ -220,25 +221,25 @@ public class MaceBotManager {
         }
     }
 
-    public static void handlePlayerAttack(Entity target) {
-        if (!active || !takeDamage) return;
+    public static boolean handlePlayerAttack(Entity target) {
+        if (!active || !takeDamage) return false;
         MinecraftClient client = MinecraftClient.getInstance();
         ClientPlayerEntity p = client.player;
-        if (p == null) return;
+        if (p == null) return false;
 
         for (BotInstance b : bots) {
             if (b.entity == target) {
                 if (p.getMainHandStack().isOf(Items.NETHERITE_AXE) && b.entity.isUsingItem()) {
-                    b.shieldCooldown = 100;
+                    b.shieldDisabledTicks = 100;
                     b.entity.clearActiveItem();
-                    return;
+                    return true;
                 }
                 if (b.entity.isUsingItem() && b.entity.getActiveHand() == Hand.OFF_HAND) {
-                    return;
+                    return true;
                 }
 
                 float damage = p.fallDistance > 1.5f && p.getMainHandStack().isOf(Items.MACE)
-                    ? Math.min(40.0f, 6.0f + p.fallDistance * 3.5f) : 7.0f;
+                    ? (float) Math.min(40.0, 6.0 + p.fallDistance * 3.5) : 7.0f;
                 b.health -= damage;
 
                 Vec3d kbDir = new Vec3d(b.entity.getX() - p.getX(), 0, b.entity.getZ() - p.getZ()).normalize();
@@ -254,14 +255,16 @@ public class MaceBotManager {
                     }
                 }
                 b.updateNameTag();
-                break;
+                return true;
             }
         }
+        return false;
     }
 
-    public static void triggerClientWindChargeBoost(ClientPlayerEntity p) {
+    public static void triggerClientWindChargeBoost() {
+        ClientPlayerEntity p = MinecraftClient.getInstance().player;
         if (p == null) return;
         p.addVelocity(0, 1.15, 0);
-        p.velocityModified = true;
     }
 }
+
