@@ -1,1 +1,13 @@
-
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.macebot.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientConnectionMixin",
+    "ClientPlayerInteractionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
