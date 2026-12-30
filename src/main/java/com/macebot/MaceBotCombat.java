@@ -14,35 +14,46 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.Vec3d;
 
 public class MaceBotCombat {
-    public static void tickAI(MinecraftClient client, ClientPlayerEntity player, double dx, double dz) {
-        double dist = MaceBotManager.botEntity.distanceTo(player);
+    public static void tickAI(MinecraftClient client, ClientPlayerEntity player, MaceBotManager.BotInstance b, double dx, double dz) {
+        double dist = b.entity.distanceTo(player);
 
         if ((MaceBotManager.mode == MaceBotManager.BotMode.WIND_DUEL || MaceBotManager.mode == MaceBotManager.BotMode.GROUND)
-                && MaceBotManager.botEntity.isOnGround() && dist < 9.0 && MaceBotManager.botWindChargeCooldown == 0) {
-            MaceBotManager.botVelocity = new Vec3d(dx * 0.09, 1.2, dz * 0.09);
-            client.world.playSound(player, MaceBotManager.botEntity.getBlockPos(), SoundEvents.ENTITY_WIND_CHARGE_WIND_BURST.value(), SoundCategory.PLAYERS, 1.0f, 1.0f);
-            client.particleManager.addParticle(ParticleTypes.GUST_EMITTER_SMALL, MaceBotManager.botEntity.getX(), MaceBotManager.botEntity.getY(), MaceBotManager.botEntity.getZ(), 0, 0, 0);
-            MaceBotManager.botWindChargeCooldown = (MaceBotManager.mode == MaceBotManager.BotMode.WIND_DUEL) ? 45 : 70;
+                && b.entity.isOnGround() && 9.0 > dist && b.windCooldown == 0) {
+            b.velocity = new Vec3d(dx * 0.09, 1.2, dz * 0.09);
+            client.world.playSound(player, b.entity.getBlockPos(), SoundEvents.ENTITY_WIND_CHARGE_WIND_BURST.value(), SoundCategory.PLAYERS, 1.0f, 1.0f);
+            client.particleManager.addParticle(ParticleTypes.GUST_EMITTER_SMALL, b.entity.getX(), b.entity.getY(), b.entity.getZ(), 0, 0, 0);
+            b.windCooldown = (MaceBotManager.mode == MaceBotManager.BotMode.WIND_DUEL) ? 45 : 70;
         }
 
-        if (dist <= 3.5 && MaceBotManager.botAttackCooldown == 0 && MaceBotManager.shieldDisabledTicks == 0) {
-            MaceBotManager.botEntity.swingHand(Hand.MAIN_HAND);
-            boolean isSmash = MaceBotManager.botVelocity.y < -0.25 && !MaceBotManager.botEntity.isOnGround();
+        if (3.5 >= dist && b.attackCooldown == 0 && b.shieldDisabledTicks == 0) {
+            b.entity.swingHand(Hand.MAIN_HAND);
+            boolean isSmash = -0.25 > b.velocity.y && !b.entity.isOnGround();
 
-            player.animateDamage(0.0f);
-            client.world.playSound(player, player.getBlockPos(), SoundEvents.ENTITY_PLAYER_HURT, SoundCategory.PLAYERS, 1.0f, 1.0f);
-            player.takeKnockback(0.6, MaceBotManager.botEntity.getX() - player.getX(), MaceBotManager.botEntity.getZ() - player.getZ());
+            if (MaceBotManager.takeDamage) {
+                player.animateDamage(0.0f);
+                client.world.playSound(player, player.getBlockPos(), SoundEvents.ENTITY_PLAYER_HURT, SoundCategory.PLAYERS, 1.0f, 1.0f);
+                player.takeKnockback(0.6, b.entity.getX() - player.getX(), b.entity.getZ() - player.getZ());
+            }
 
             if (isSmash) {
                 client.world.playSound(player, player.getBlockPos(), SoundEvents.ITEM_MACE_SMASH_GROUND_HEAVY, SoundCategory.PLAYERS, 1.0f, 1.0f);
-                MaceBotManager.botVelocity = new Vec3d(MaceBotManager.botVelocity.x, 0.45, MaceBotManager.botVelocity.z);
+                b.velocity = new Vec3d(b.velocity.x, 0.45, b.velocity.z);
             }
-            MaceBotManager.botAttackCooldown = 16;
+            b.attackCooldown = 16;
         }
     }
 
     public static boolean handlePlayerAttack(Entity target) {
-        if (!MaceBotManager.active || target != MaceBotManager.botEntity) return false;
+        if (!MaceBotManager.active) return false;
+
+        MaceBotManager.BotInstance hitBot = null;
+        for (MaceBotManager.BotInstance b : MaceBotManager.bots) {
+            if (b.entity == target) {
+                hitBot = b;
+                break;
+            }
+        }
+        if (hitBot == null) return false;
 
         MinecraftClient client = MinecraftClient.getInstance();
         ClientPlayerEntity player = client.player;
@@ -52,17 +63,19 @@ public class MaceBotCombat {
         boolean isAxe = mainHand.getItem() instanceof AxeItem;
         boolean isMace = mainHand.isOf(Items.MACE);
 
-        if (MaceBotManager.mode == MaceBotManager.BotMode.SHIELD_STUN && MaceBotManager.shieldDisabledTicks == 0) {
+        if (MaceBotManager.shielding && hitBot.shieldDisabledTicks == 0) {
             if (isAxe) {
-                MaceBotManager.shieldDisabledTicks = 100;
-                MaceBotManager.botEntity.clearActiveItem();
-                client.world.playSound(player, MaceBotManager.botEntity.getBlockPos(), SoundEvents.ITEM_SHIELD_BREAK.value(), SoundCategory.PLAYERS, 1.0f, 1.0f);
-                player.sendMessage(Text.literal("§a[MaceBot] Shield Stunned! Swap to Mace and slam!"), true);
+                hitBot.shieldDisabledTicks = 100;
+                hitBot.entity.clearActiveItem();
+                client.world.playSound(player, hitBot.entity.getBlockPos(), SoundEvents.ITEM_SHIELD_BREAK.value(), SoundCategory.PLAYERS, 1.0f, 1.0f);
+                player.sendMessage(Text.literal("§a[MaceBot] bot " + hitBot.index + " Shield Stunned!"), true);
             } else {
-                client.world.playSound(player, MaceBotManager.botEntity.getBlockPos(), SoundEvents.ITEM_SHIELD_BLOCK.value(), SoundCategory.PLAYERS, 1.0f, 1.0f);
-                Vec3d kb = new Vec3d(MaceBotManager.botEntity.getX() - player.getX(), 0, MaceBotManager.botEntity.getZ() - player.getZ()).normalize().multiply(0.3);
-                MaceBotManager.botVelocity = new Vec3d(kb.x, 0.2, kb.z);
-                player.sendMessage(Text.literal("§c[MaceBot] Blocked! Hit with an Axe first to stun."), true);
+                client.world.playSound(player, hitBot.entity.getBlockPos(), SoundEvents.ITEM_SHIELD_BLOCK.value(), SoundCategory.PLAYERS, 1.0f, 1.0f);
+                if (MaceBotManager.mode != MaceBotManager.BotMode.ELYTRA_STATIC) {
+                    Vec3d kb = new Vec3d(hitBot.entity.getX() - player.getX(), 0, hitBot.entity.getZ() - player.getZ()).normalize().multiply(0.3);
+                    hitBot.velocity = new Vec3d(kb.x, 0.2, kb.z);
+                }
+                player.sendMessage(Text.literal("§c[MaceBot] Blocked! Hit with an Axe first."), true);
             }
             return true;
         }
@@ -71,34 +84,39 @@ public class MaceBotCombat {
         double fallDist = player.fallDistance;
 
         if (isMace && fallDist > 1.5) {
-            if (fallDist <= 3.0) damage += 4.0 * fallDist;
-            else if (fallDist <= 8.0) damage += 12.0 + 2.0 * (fallDist - 3.0);
+            if (3.0 >= fallDist) damage += 4.0 * fallDist;
+            else if (8.0 >= fallDist) damage += 12.0 + 2.0 * (fallDist - 3.0);
             else damage += 22.0 + (fallDist - 8.0);
 
             player.fallDistance = 0.0;
             player.setVelocity(player.getVelocity().x, 0.58, player.getVelocity().z);
-            client.world.playSound(player, MaceBotManager.botEntity.getBlockPos(), SoundEvents.ITEM_MACE_SMASH_AIR, SoundCategory.PLAYERS, 1.0f, 1.0f);
-            client.particleManager.addParticle(ParticleTypes.EXPLOSION, MaceBotManager.botEntity.getX(), MaceBotManager.botEntity.getY() + 1.0, MaceBotManager.botEntity.getZ(), 0, 0, 0);
+            client.world.playSound(player, hitBot.entity.getBlockPos(), SoundEvents.ITEM_MACE_SMASH_AIR, SoundCategory.PLAYERS, 1.0f, 1.0f);
+            client.particleManager.addParticle(ParticleTypes.EXPLOSION, hitBot.entity.getX(), hitBot.entity.getY() + 1.0, hitBot.entity.getZ(), 0, 0, 0);
         }
 
-        MaceBotManager.botHealth -= (float) damage;
-        MaceBotManager.botEntity.hurtTime = 10;
-        Vec3d kb = new Vec3d(MaceBotManager.botEntity.getX() - player.getX(), 0, MaceBotManager.botEntity.getZ() - player.getZ()).normalize().multiply(0.5);
-        MaceBotManager.botVelocity = new Vec3d(kb.x, 0.38, kb.z);
+        hitBot.health -= (float) damage;
+        hitBot.entity.hurtTime = 10;
 
-        if (MaceBotManager.botHealth <= 0) {
-            if (MaceBotManager.currentTotems > 0) {
-                MaceBotManager.currentTotems--;
-                MaceBotManager.botHealth = 20.0f;
-                client.world.playSound(player, MaceBotManager.botEntity.getBlockPos(), SoundEvents.ITEM_TOTEM_USE, SoundCategory.PLAYERS, 1.0f, 1.0f);
-                client.particleManager.addParticle(ParticleTypes.TOTEM_OF_UNDYING, MaceBotManager.botEntity.getX(), MaceBotManager.botEntity.getY() + 1.0, MaceBotManager.botEntity.getZ(), 0, 0.5, 0);
-                player.sendMessage(Text.literal("§6[MaceBot] Bot popped a Totem! (" + MaceBotManager.currentTotems + " left)"), true);
+        if (MaceBotManager.mode != MaceBotManager.BotMode.ELYTRA_STATIC) {
+            Vec3d kb = new Vec3d(hitBot.entity.getX() - player.getX(), 0, hitBot.entity.getZ() - player.getZ()).normalize().multiply(0.5);
+            hitBot.velocity = new Vec3d(kb.x, 0.38, kb.z);
+        }
+
+        if (0 >= hitBot.health) {
+            if (MaceBotManager.endlessTotems || hitBot.totems > 0) {
+                if (!MaceBotManager.endlessTotems) hitBot.totems--;
+                hitBot.health = 20.0f;
+                client.world.playSound(player, hitBot.entity.getBlockPos(), SoundEvents.ITEM_TOTEM_USE, SoundCategory.PLAYERS, 1.0f, 1.0f);
+                client.particleManager.addParticle(ParticleTypes.TOTEM_OF_UNDYING, hitBot.entity.getX(), hitBot.entity.getY() + 1.0, hitBot.entity.getZ(), 0, 0.5, 0);
+                String left = MaceBotManager.endlessTotems ? "Endless" : (hitBot.totems + " left");
+                player.sendMessage(Text.literal("§6[MaceBot] bot " + hitBot.index + " popped a Totem! (" + left + ")"), true);
             } else {
-                MaceBotManager.currentTotems = MaceBotManager.maxTotems;
-                MaceBotManager.botHealth = 20.0f;
-                player.sendMessage(Text.literal("§b[MaceBot] Bot died and auto-rekitted!"), true);
+                hitBot.totems = MaceBotManager.maxTotems;
+                hitBot.health = 20.0f;
+                player.sendMessage(Text.literal("§b[MaceBot] bot " + hitBot.index + " auto-rekitted!"), true);
             }
         }
+        hitBot.updateNameTag();
         return true;
     }
 
@@ -115,4 +133,3 @@ public class MaceBotCombat {
         }
     }
 }
-
