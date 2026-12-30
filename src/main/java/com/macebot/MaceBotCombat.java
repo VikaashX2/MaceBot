@@ -21,7 +21,7 @@ public class MaceBotCombat {
                 && MaceBotManager.botEntity.isOnGround() && dist < 9.0 && MaceBotManager.botWindChargeCooldown == 0) {
             MaceBotManager.botVelocity = new Vec3d(dx * 0.09, 1.2, dz * 0.09);
             client.world.playSound(player, MaceBotManager.botEntity.getBlockPos(), SoundEvents.ENTITY_WIND_CHARGE_WIND_BURST.value(), SoundCategory.PLAYERS, 1.0f, 1.0f);
-            client.world.addParticle(MaceBotManager.botEntity.getX(), MaceBotManager.botEntity.getY(), MaceBotManager.botEntity.getZ(), 0, 0, 0, ParticleTypes.GUST_EMITTER_SMALL);
+            client.particleManager.addParticle(ParticleTypes.GUST_EMITTER_SMALL, MaceBotManager.botEntity.getX(), MaceBotManager.botEntity.getY(), MaceBotManager.botEntity.getZ(), 0, 0, 0);
             MaceBotManager.botWindChargeCooldown = (MaceBotManager.mode == MaceBotManager.BotMode.WIND_DUEL) ? 45 : 70;
         }
 
@@ -78,7 +78,7 @@ public class MaceBotCombat {
             player.fallDistance = 0.0f;
             player.setVelocity(player.getVelocity().x, 0.58, player.getVelocity().z);
             client.world.playSound(player, MaceBotManager.botEntity.getBlockPos(), SoundEvents.ITEM_MACE_SMASH_AIR, SoundCategory.PLAYERS, 1.0f, 1.0f);
-            client.world.addParticle(MaceBotManager.botEntity.getX(), MaceBotManager.botEntity.getY() + 1.0, MaceBotManager.botEntity.getZ(), 0, 0, 0, ParticleTypes.EXPLOSION);
+            client.particleManager.addParticle(ParticleTypes.EXPLOSION, MaceBotManager.botEntity.getX(), MaceBotManager.botEntity.getY() + 1.0, MaceBotManager.botEntity.getZ(), 0, 0, 0);
         }
 
         MaceBotManager.botHealth -= damage;
@@ -91,7 +91,7 @@ public class MaceBotCombat {
                 MaceBotManager.currentTotems--;
                 MaceBotManager.botHealth = 20.0f;
                 client.world.playSound(player, MaceBotManager.botEntity.getBlockPos(), SoundEvents.ITEM_TOTEM_USE, SoundCategory.PLAYERS, 1.0f, 1.0f);
-                client.world.addParticle(MaceBotManager.botEntity.getX(), MaceBotManager.botEntity.getY() + 1.0, MaceBotManager.botEntity.getZ(), 0, 0.5, 0, ParticleTypes.TOTEM_OF_UNDYING);
+                client.particleManager.addParticle(ParticleTypes.TOTEM_OF_UNDYING, MaceBotManager.botEntity.getX(), MaceBotManager.botEntity.getY() + 1.0, MaceBotManager.botEntity.getZ(), 0, 0.5, 0);
                 player.sendMessage(Text.literal("§6[MaceBot] Bot popped a Totem! (" + MaceBotManager.currentTotems + " left)"), true);
             } else {
                 MaceBotManager.currentTotems = MaceBotManager.maxTotems;
@@ -111,7 +111,7 @@ public class MaceBotCombat {
             Vec3d look = player.getRotationVector();
             player.setVelocity(-look.x * 0.6, 1.18, -look.z * 0.6);
             client.world.playSound(player, player.getBlockPos(), SoundEvents.ENTITY_WIND_CHARGE_WIND_BURST.value(), SoundCategory.PLAYERS, 1.0f, 1.0f);
-            client.world.addParticle(player.getX(), player.getY(), player.getZ(), 0, 0, 0, ParticleTypes.GUST_EMITTER_SMALL);
+            client.particleManager.addParticle(ParticleTypes.GUST_EMITTER_SMALL, player.getX(), player.getY(), player.getZ(), 0, 0, 0);
         }
     }
 }
