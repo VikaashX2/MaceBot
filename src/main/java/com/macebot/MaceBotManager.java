@@ -6,6 +6,7 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.OtherClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.MovementType;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -46,7 +47,7 @@ public class MaceBotManager {
 
     public static boolean active = false, fightBack = false, lookAtPlayer = true, shielding = true;
     public static boolean takeDamage = true, autoRekit = true, endlessTotems = true;
-    public static int rekitThreshold = 2, armorTier = 0, botCount = 3, maxTotems = 3, simulatedPingMs = 0;
+    public static int rekitThreshold = 2, armorTier = 0, botCount = 3, maxTotems = 3, currentTotems = 3, simulatedPingMs = 0;
     public static BotMode mode = BotMode.ELYTRA_STATIC;
 
     public static final ItemStack[] hotbarKit = new ItemStack[]{
@@ -129,9 +130,10 @@ public class MaceBotManager {
         else b.entity.clearActiveItem();
 
         if (mode == BotMode.ELYTRA_STATIC) {
-            b.velocity = Vec3d.ZERO; b.entity.setPosition(b.staticPos); b.entity.setVelocity(Vec3d.ZERO); b.entity.setFlag(7, true);
+            b.velocity = Vec3d.ZERO; b.entity.setPosition(b.staticPos); b.entity.setVelocity(Vec3d.ZERO);
+            b.entity.setPose(EntityPose.GLIDING);
         } else {
-            b.entity.setFlag(7, false);
+            b.entity.setPose(EntityPose.STANDING);
             if (mode == BotMode.MID_AIR) {
                 double ty = b.staticPos.y + Math.sin(client.world.getTime() * 0.1 + b.index) * 1.2;
                 b.velocity = new Vec3d(b.velocity.x * 0.85, (ty - b.entity.getY()) * 0.15, b.velocity.z * 0.85);
