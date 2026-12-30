@@ -55,7 +55,7 @@ public class MaceBotKits {
     public static void equipBotKit(MaceBotManager.BotInstance b) {
         if (b == null || b.entity == null) return;
         OtherClientPlayerEntity e = b.entity;
-        RegistryWrapper.WrapperLookup lookup = e.getWorld().getRegistryManager();
+        RegistryWrapper.WrapperLookup lookup = e.getEntityWorld().getRegistryManager();
         boolean elytra = MaceBotManager.mode == MaceBotManager.BotMode.ELYTRA_STATIC;
 
         applyArmor(e, lookup, elytra);
@@ -75,7 +75,7 @@ public class MaceBotKits {
 
     public static void equipPlayerKit(ServerPlayerEntity sp) {
         if (sp == null) return;
-        RegistryWrapper.WrapperLookup lookup = sp.getWorld().getRegistryManager();
+        RegistryWrapper.WrapperLookup lookup = sp.getEntityWorld().getRegistryManager();
         sp.getInventory().clear();
         applyArmor(sp, lookup, false);
 
