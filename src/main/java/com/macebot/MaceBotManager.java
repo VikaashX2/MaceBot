@@ -73,7 +73,6 @@ public class MaceBotManager {
     public static final List<BotInstance> bots = new ArrayList<>();
     public static Vec3d savedAnchorPos;
     public static float savedYaw, savedPitch;
-
     public static String armorLabel() {
         return armorTier == 1 ? "Diamond" : (armorTier == 2 ? "Single Blast" : "None");
     }
@@ -99,11 +98,11 @@ public class MaceBotManager {
         savedPitch = p.getPitch();
 
         Vec3d fwd = new Vec3d(p.getRotationVector().x, 0, p.getRotationVector().z);
-        if (fwd.lengthSquared() < 0.01) fwd = new Vec3d(0, 0, 1);
+        if (0.01 > fwd.lengthSquared()) fwd = new Vec3d(0, 0, 1);
         else fwd = fwd.normalize();
         Vec3d right = new Vec3d(-fwd.z, 0, fwd.x);
 
-        for (int i = 0; i < botCount; i++) {
+        for (int i = 0; botCount > i; i++) {
             double sideOffset = (i - (botCount - 1) / 2.0) * 2.5;
             double heightOffset = (mode == BotMode.ELYTRA_STATIC || mode == BotMode.MID_AIR) ? 4.0 : 0.0;
             Vec3d spawnPos = savedAnchorPos.add(fwd.multiply(5.0)).add(right.multiply(sideOffset)).add(0, heightOffset, 0);
@@ -118,7 +117,6 @@ public class MaceBotManager {
             instance.updateNameTag();
             bots.add(instance);
         }
-
         refreshAllKits();
     }
 
@@ -132,6 +130,7 @@ public class MaceBotManager {
         bots.clear();
         active = false;
     }
+
     public static void refreshAllKits() {
         MinecraftClient client = MinecraftClient.getInstance();
         ItemStack helmet = armorTier == 1 ? new ItemStack(Items.DIAMOND_HELMET) : (armorTier == 2 ? new ItemStack(Items.NETHERITE_HELMET) : ItemStack.EMPTY);
@@ -139,7 +138,6 @@ public class MaceBotManager {
         ItemStack legs = armorTier == 1 ? new ItemStack(Items.DIAMOND_LEGGINGS) : (armorTier == 2 ? new ItemStack(Items.NETHERITE_LEGGINGS) : ItemStack.EMPTY);
         ItemStack boots = armorTier == 1 ? new ItemStack(Items.DIAMOND_BOOTS) : (armorTier == 2 ? new ItemStack(Items.NETHERITE_BOOTS) : ItemStack.EMPTY);
 
-        // 1. Equip all bots
         for (BotInstance b : bots) {
             b.entity.equipStack(EquipmentSlot.HEAD, helmet.copy());
             b.entity.equipStack(EquipmentSlot.CHEST, mode == BotMode.ELYTRA_STATIC ? new ItemStack(Items.ELYTRA) : chest.copy());
@@ -149,7 +147,6 @@ public class MaceBotManager {
             b.entity.equipStack(EquipmentSlot.OFFHAND, shielding ? new ItemStack(Items.SHIELD) : new ItemStack(Items.TOTEM_OF_UNDYING));
         }
 
-        // 2. Equip YOU on the Integrated Server so items do not disappear
         if (client.getServer() != null && client.player != null) {
             ServerPlayerEntity sp = client.getServer().getPlayerManager().getPlayer(client.player.getUuid());
             if (sp != null) {
@@ -158,7 +155,7 @@ public class MaceBotManager {
                 sp.equipStack(EquipmentSlot.CHEST, chest.copy());
                 sp.equipStack(EquipmentSlot.LEGS, legs.copy());
                 sp.equipStack(EquipmentSlot.FEET, boots.copy());
-                for (int i = 0; i < 9 && i < hotbarKit.length; i++) {
+                for (int i = 0; 9 > i && hotbarKit.length > i; i++) {
                     sp.getInventory().setStack(i, hotbarKit[i].copy());
                 }
                 sp.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.TOTEM_OF_UNDYING));
@@ -166,7 +163,6 @@ public class MaceBotManager {
             }
         }
     }
-
     public static void onTick() {
         if (!active) return;
         MinecraftClient client = MinecraftClient.getInstance();
@@ -196,15 +192,59 @@ public class MaceBotManager {
             b.entity.setPitch(pitch);
         }
 
-        if (shielding && b.shieldCooldown  1.5f && p.getMainHandStack().isOf(Items.MACE)
-                        ? Math.min(40.0f, 6.0f + p.fallDistance * 3.5f)
-                        : 7.0f;
+        if (shielding && !(b.shieldCooldown > 0)) {
+            if (!b.entity.getOffHandStack().isOf(Items.SHIELD)) {
+                b.entity.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+            }
+            if (!b.entity.isUsingItem()) {
+                b.entity.setCurrentHand(Hand.OFF_HAND);
+            }
+        } else if (b.entity.isUsingItem() && b.entity.getActiveHand() == Hand.OFF_HAND) {
+            b.entity.clearActiveItem();
+        }
+
+        if (mode == BotMode.ELYTRA_STATIC || mode == BotMode.MID_AIR) {
+            b.velocity = Vec3d.ZERO;
+            b.entity.setPosition(b.staticPos.x, b.staticPos.y, b.staticPos.z);
+            b.entity.setPose(mode == BotMode.ELYTRA_STATIC ? EntityPose.FALL_FLYING : EntityPose.STANDING);
+        } else {
+            b.entity.setPose(EntityPose.STANDING);
+            b.entity.move(MovementType.SELF, b.velocity);
+
+            double drag = b.entity.isOnGround() ? 0.55 : 0.91;
+            double gravity = b.entity.isOnGround() ? 0.0 : -0.08;
+            double nextX = 0.003 > Math.abs(b.velocity.x * drag) ? 0.0 : b.velocity.x * drag;
+            double nextY = (b.velocity.y + gravity) * 0.98;
+            double nextZ = 0.003 > Math.abs(b.velocity.z * drag) ? 0.0 : b.velocity.z * drag;
+            b.velocity = new Vec3d(nextX, nextY, nextZ);
+        }
+    }
+
+    public static void handlePlayerAttack(Entity target) {
+        if (!active || !takeDamage) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        ClientPlayerEntity p = client.player;
+        if (p == null) return;
+
+        for (BotInstance b : bots) {
+            if (b.entity == target) {
+                if (p.getMainHandStack().isOf(Items.NETHERITE_AXE) && b.entity.isUsingItem()) {
+                    b.shieldCooldown = 100;
+                    b.entity.clearActiveItem();
+                    return;
+                }
+                if (b.entity.isUsingItem() && b.entity.getActiveHand() == Hand.OFF_HAND) {
+                    return;
+                }
+
+                float damage = p.fallDistance > 1.5f && p.getMainHandStack().isOf(Items.MACE)
+                    ? Math.min(40.0f, 6.0f + p.fallDistance * 3.5f) : 7.0f;
                 b.health -= damage;
 
                 Vec3d kbDir = new Vec3d(b.entity.getX() - p.getX(), 0, b.entity.getZ() - p.getZ()).normalize();
                 b.velocity = new Vec3d(kbDir.x * 0.55, 0.36, kbDir.z * 0.55);
 
-                if (b.health <= 0) {
+                if (!(b.health > 0)) {
                     if (endlessTotems || b.totems > 0) {
                         if (!endlessTotems) b.totems--;
                         b.health = 10.0f;
