@@ -28,9 +28,9 @@ public class MaceBotCombat {
         if (dist <= 3.5 && MaceBotManager.botAttackCooldown == 0 && MaceBotManager.shieldDisabledTicks == 0) {
             MaceBotManager.botEntity.swingHand(Hand.MAIN_HAND);
             boolean isSmash = MaceBotManager.botVelocity.y < -0.25 && !MaceBotManager.botEntity.isOnGround();
-            float damage = isSmash ? 14.0f : 4.0f;
 
-            player.damage(client.world.getDamageSources().playerAttack(MaceBotManager.botEntity), damage);
+            player.animateDamage(0.0f);
+            client.world.playSound(player, player.getBlockPos(), SoundEvents.ENTITY_PLAYER_HURT, SoundCategory.PLAYERS, 1.0f, 1.0f);
             player.takeKnockback(0.6, MaceBotManager.botEntity.getX() - player.getX(), MaceBotManager.botEntity.getZ() - player.getZ());
 
             if (isSmash) {
@@ -67,21 +67,21 @@ public class MaceBotCombat {
             return true;
         }
 
-        float damage = 6.0f;
-        float fallDist = player.fallDistance;
+        double damage = 6.0;
+        double fallDist = player.fallDistance;
 
-        if (isMace && fallDist > 1.5f) {
-            if (fallDist <= 3.0f) damage += 4.0f * fallDist;
-            else if (fallDist <= 8.0f) damage += 12.0f + 2.0f * (fallDist - 3.0f);
-            else damage += 22.0f + (fallDist - 8.0f);
+        if (isMace && fallDist > 1.5) {
+            if (fallDist <= 3.0) damage += 4.0 * fallDist;
+            else if (fallDist <= 8.0) damage += 12.0 + 2.0 * (fallDist - 3.0);
+            else damage += 22.0 + (fallDist - 8.0);
 
-            player.fallDistance = 0.0f;
+            player.fallDistance = 0.0;
             player.setVelocity(player.getVelocity().x, 0.58, player.getVelocity().z);
             client.world.playSound(player, MaceBotManager.botEntity.getBlockPos(), SoundEvents.ITEM_MACE_SMASH_AIR, SoundCategory.PLAYERS, 1.0f, 1.0f);
             client.particleManager.addParticle(ParticleTypes.EXPLOSION, MaceBotManager.botEntity.getX(), MaceBotManager.botEntity.getY() + 1.0, MaceBotManager.botEntity.getZ(), 0, 0, 0);
         }
 
-        MaceBotManager.botHealth -= damage;
+        MaceBotManager.botHealth -= (float) damage;
         MaceBotManager.botEntity.hurtTime = 10;
         Vec3d kb = new Vec3d(MaceBotManager.botEntity.getX() - player.getX(), 0, MaceBotManager.botEntity.getZ() - player.getZ()).normalize().multiply(0.5);
         MaceBotManager.botVelocity = new Vec3d(kb.x, 0.38, kb.z);
@@ -115,3 +115,4 @@ public class MaceBotCombat {
         }
     }
 }
+
