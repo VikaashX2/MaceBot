@@ -10,9 +10,6 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.MovementType;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.Vec3d;
 import java.util.UUID;
@@ -56,7 +53,7 @@ public class MaceBotManager {
         if (active) stopSession();
 
         active = true;
-        savedAnchorPos = player.getPos();
+        savedAnchorPos = new Vec3d(player.getX(), player.getY(), player.getZ());
         savedYaw = player.getYaw();
         savedPitch = player.getPitch();
         currentTotems = maxTotems;
@@ -144,3 +141,4 @@ public class MaceBotManager {
         MaceBotCombat.triggerClientWindChargeBoost();
     }
 }
+
