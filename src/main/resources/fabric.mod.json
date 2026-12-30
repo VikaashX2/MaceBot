@@ -1,1 +1,23 @@
-
+{
+  "schemaVersion": 1,
+  "id": "macebot",
+  "version": "${version}",
+  "name": "MaceBot Client Practice",
+  "description": "Client-side Mace PvP practice bot for 1.21.11+",
+  "authors": ["You"],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.macebot.MaceBotClient"
+    ]
+  },
+  "mixins": [
+    "macebot.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
