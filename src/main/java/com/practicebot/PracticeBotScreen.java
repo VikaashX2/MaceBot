@@ -1,5 +1,6 @@
 package com.practicebot;
 
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.item.ItemStack;
@@ -135,8 +136,11 @@ public class PracticeBotScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (this.client == null) return super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(Click click, boolean doubled) {
+        if (this.client == null) return super.mouseClicked(click, doubled);
+        double mouseX = click.x();
+        double mouseY = click.y();
+
         PracticeBotManager mgr = PracticeBotManager.getInstance();
         int x = (this.width - PANEL_W) / 2;
         int y = (this.height - PANEL_H) / 2;
@@ -234,7 +238,7 @@ public class PracticeBotScreen extends Screen {
             }
         }
 
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(click, doubled);
     }
 
     private void drawTopCard(DrawContext context, int x, int y, int w, int h, ItemStack icon, String label, boolean enabled, boolean active) {
