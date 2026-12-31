@@ -110,7 +110,8 @@ public class PracticeBotManager {
 
     public void createAndJoinArenaWorld(MinecraftClient client) {
         if (client.world != null) return;
-        CreateWorldScreen.show(client, client.currentScreen);
+                CreateWorldScreen.show(client, () -> client.setScreen(new PracticeBotScreen()));
+        
     }
 
     public void leaveWorld(MinecraftClient client) {
