@@ -4,6 +4,7 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.PotionContentsComponent;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.Enchantments;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -173,23 +174,23 @@ public class PracticeBotKits {
         Item legs = diamond ? Items.DIAMOND_LEGGINGS : Items.NETHERITE_LEGGINGS;
         Item boots = diamond ? Items.DIAMOND_BOOTS : Items.NETHERITE_BOOTS;
 
-        player.getInventory().armor.set(3, enchant(helm, 1, lookup, Enchantments.PROTECTION, 4, Enchantments.UNBREAKING, 3));
-        player.getInventory().armor.set(2, enchant(chest, 1, lookup, Enchantments.PROTECTION, 4, Enchantments.UNBREAKING, 3));
+        player.equipStack(EquipmentSlot.HEAD, enchant(helm, 1, lookup, Enchantments.PROTECTION, 4, Enchantments.UNBREAKING, 3));
+        player.equipStack(EquipmentSlot.CHEST, enchant(chest, 1, lookup, Enchantments.PROTECTION, 4, Enchantments.UNBREAKING, 3));
 
         if (currentKit == KitType.CRYSTAL) {
-            player.getInventory().armor.set(1, enchant(legs, 1, lookup, Enchantments.BLAST_PROTECTION, 4, Enchantments.UNBREAKING, 3));
+            player.equipStack(EquipmentSlot.LEGS, enchant(legs, 1, lookup, Enchantments.BLAST_PROTECTION, 4, Enchantments.UNBREAKING, 3));
             for (int slot = 9; slot < 27; slot++) {
                 player.getInventory().setStack(slot, new ItemStack(Items.TOTEM_OF_UNDYING, 1));
             }
         } else {
-            player.getInventory().armor.set(1, enchant(legs, 1, lookup, Enchantments.PROTECTION, 4, Enchantments.UNBREAKING, 3));
+            player.equipStack(EquipmentSlot.LEGS, enchant(legs, 1, lookup, Enchantments.PROTECTION, 4, Enchantments.UNBREAKING, 3));
         }
-        player.getInventory().armor.set(0, enchant(boots, 1, lookup, Enchantments.PROTECTION, 4, Enchantments.FEATHER_FALLING, 4, Enchantments.UNBREAKING, 3));
+        player.equipStack(EquipmentSlot.FEET, enchant(boots, 1, lookup, Enchantments.PROTECTION, 4, Enchantments.FEATHER_FALLING, 4, Enchantments.UNBREAKING, 3));
 
         if (currentKit == KitType.CRYSTAL || currentKit == KitType.MACE || currentKit == KitType.NETHPOT) {
-            player.getInventory().offHand.set(0, new ItemStack(Items.TOTEM_OF_UNDYING, 1));
+            player.equipStack(EquipmentSlot.OFFHAND, new ItemStack(Items.TOTEM_OF_UNDYING, 1));
         } else if (currentKit == KitType.UHC || currentKit == KitType.AXE) {
-            player.getInventory().offHand.set(0, enchant(Items.SHIELD, 1, lookup, Enchantments.UNBREAKING, 3));
+            player.equipStack(EquipmentSlot.OFFHAND, enchant(Items.SHIELD, 1, lookup, Enchantments.UNBREAKING, 3));
         }
         player.setHealth(player.getMaxHealth());
         player.getHungerManager().setFoodLevel(20);
