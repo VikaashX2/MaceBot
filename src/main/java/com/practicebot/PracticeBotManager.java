@@ -4,6 +4,8 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screen.world.CreateWorldScreen;
 import net.minecraft.client.network.OtherClientPlayerEntity;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.Enchantments;
@@ -20,16 +22,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.level.LevelInfo;
 
 import java.util.UUID;
 
@@ -113,34 +110,19 @@ public class PracticeBotManager {
 
     public void createAndJoinArenaWorld(MinecraftClient client) {
         if (client.world != null) return;
-        String worldName = "PracticeBot_Arena_" + System.currentTimeMillis();
-        LevelInfo levelInfo = new LevelInfo(
-                worldName,
-                GameMode.SURVIVAL,
-                false,
-                Difficulty.NORMAL,
-                true,
-                new GameRules(client.getEnabledFeatures()),
-                client.getResourcePackManager().getEnabledFeatures()
-        );
-        GeneratorOptions genOptions = new GeneratorOptions(12345L, false, false);
-        client.createIntegratedServerLoader().createAndStart(
-                worldName,
-                levelInfo,
-                genOptions,
-                WorldPresets::createFlatOptions,
-                client.currentScreen
-        );
+        CreateWorldScreen.show(client, client.currentScreen);
     }
 
     public void leaveWorld(MinecraftClient client) {
         despawnBot(client);
         initializedWorld = false;
         if (client.world != null) {
-            client.world.disconnect();
-            client.disconnect();
+            client.world.disconnect(Text.literal("Left practice world"));
         }
+        client.disconnect(new TitleScreen(), false);
     }
+
+
     public void applyCurrentKitAndSettings(MinecraftClient client) {
         if (client.getServer() != null && client.player != null) {
             MinecraftServer server = client.getServer();
@@ -183,8 +165,10 @@ public class PracticeBotManager {
         botEntity.setId(BOT_ENTITY_ID);
 
         Vec3d look = client.player.getRotationVec(1.0f);
-        Vec3d spawnPos = client.player.getPos().add(look.x * 3.5, 0, look.z * 3.5);
-        botEntity.refreshPositionAndAngles(spawnPos.x, client.player.getY(), spawnPos.z, client.player.getYaw() + 180f, 0f);
+        double spawnX = client.player.getX() + look.x * 3.5;
+        double spawnY = client.player.getY();
+        double spawnZ = client.player.getZ() + look.z * 3.5;
+        botEntity.refreshPositionAndAngles(spawnX, spawnY, spawnZ, client.player.getYaw() + 180f, 0f);
         botVelocity = Vec3d.ZERO;
 
         client.world.addEntity(botEntity);
@@ -264,7 +248,11 @@ public class PracticeBotManager {
             botEntity.setHealth(newHealth);
         }
 
-        Vec3d diff = botEntity.getPos().subtract(client.player.getPos()).normalize();
+        Vec3d diff = new Vec3d(
+                botEntity.getX() - client.player.getX(),
+                0.0,
+                botEntity.getZ() - client.player.getZ()
+        ).normalize();
         botVelocity = new Vec3d(diff.x * 0.42, 0.36, diff.z * 0.42);
     }
 
@@ -325,20 +313,22 @@ public class PracticeBotManager {
         }
 
         double vy = botVelocity.y - 0.08;
-        Vec3d nextPos = botEntity.getPos().add(botVelocity.x, vy, botVelocity.z);
+        double nextX = botEntity.getX() + botVelocity.x;
+        double nextY = botEntity.getY() + vy;
+        double nextZ = botEntity.getZ() + botVelocity.z;
         double groundY = client.player.getY();
-        if (nextPos.y <= groundY) {
-            nextPos = new Vec3d(nextPos.x, groundY, nextPos.z);
-            vy = 0;
+
+        if (nextY <= groundY) {
+            nextY = groundY;
             botVelocity = new Vec3d(botVelocity.x * 0.65, 0, botVelocity.z * 0.65);
         } else {
             botVelocity = new Vec3d(botVelocity.x * 0.91, vy, botVelocity.z * 0.91);
         }
 
-        botEntity.setPosition(nextPos);
+        botEntity.setPosition(nextX, nextY, nextZ);
         botEntity.setBoundingBox(new Box(
-                nextPos.x - 0.3, nextPos.y, nextPos.z - 0.3,
-                nextPos.x + 0.3, nextPos.y + 1.8, nextPos.z + 0.3
+                nextX - 0.3, nextY, nextZ - 0.3,
+                nextX + 0.3, nextY + 1.8, nextZ + 0.3
         ));
     }
 
@@ -352,3 +342,5 @@ public class PracticeBotManager {
         return count;
     }
 }
+
+
